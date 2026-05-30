@@ -1,0 +1,102 @@
+<div class="min-h-screen bg-gray-50">
+
+  <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center gap-2">
+    <svg class="w-6 h-6 text-blue-700" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z" />
+    </svg>
+    <span class="font-semibold text-gray-800">Diário do Aluno</span>
+  </header>
+
+  <div class="max-w-lg mx-auto px-4 py-10">
+
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-gray-900">Nova escola</h1>
+      <p class="text-sm text-gray-500 mt-1">Preencha os dados para cadastrar uma nova escola.</p>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="flex flex-col gap-5">
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Nome da escola</label>
+          <input
+            type="text"
+            formControlName="nome"
+            placeholder="Ex: Escola Municipal Exemplo"
+            class="w-full px-4 py-2.5 border-[1.5px] rounded-lg text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400"
+            [ngClass]="nome.invalid && nome.touched
+              ? 'border-red-400 bg-red-50'
+              : 'border-slate-200 bg-slate-50 focus:border-blue-600 focus:bg-white focus:ring-3 focus:ring-blue-600/10'"
+          />
+          @if (nome.invalid && nome.touched) {
+            <span class="block text-xs text-red-500 mt-1">Nome é obrigatório.</span>
+          }
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1.5">CNPJ</label>
+          <input
+            type="text"
+            formControlName="cnpj"
+            placeholder="00.000.000/0000-00"
+            inputmode="numeric"
+            (input)="formatCnpj($event)"
+            class="w-full px-4 py-2.5 border-[1.5px] rounded-lg text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400"
+            [ngClass]="cnpj.invalid && cnpj.touched
+              ? 'border-red-400 bg-red-50'
+              : 'border-slate-200 bg-slate-50 focus:border-blue-600 focus:bg-white focus:ring-3 focus:ring-blue-600/10'"
+          />
+          @if (cnpj.invalid && cnpj.touched) {
+            <span class="block text-xs text-red-500 mt-1">CNPJ inválido.</span>
+          }
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Logo <span class="font-normal text-gray-400">(URL)</span></label>
+          <input
+            type="url"
+            formControlName="logo"
+            placeholder="https://exemplo.com/logo.png"
+            class="w-full px-4 py-2.5 border-[1.5px] rounded-lg text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400"
+            [ngClass]="logo.invalid && logo.touched
+              ? 'border-red-400 bg-red-50'
+              : 'border-slate-200 bg-slate-50 focus:border-blue-600 focus:bg-white focus:ring-3 focus:ring-blue-600/10'"
+          />
+          @if (logo.invalid && logo.touched) {
+            <span class="block text-xs text-red-500 mt-1">URL da logo é obrigatória.</span>
+          }
+        </div>
+
+        @if (errorMessage()) {
+          <div class="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <div class="flex gap-3 pt-1">
+          <button
+            type="button"
+            routerLink="/dashboard"
+            class="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            [disabled]="loading()"
+            class="flex-1 py-2.5 bg-gradient-to-r from-[#2563a8] to-[#1a3a5c] text-white text-sm font-semibold rounded-lg flex items-center justify-center gap-2 transition-all hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+          >
+            @if (loading()) {
+              <span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+              Salvando...
+            } @else {
+              Cadastrar escola
+            }
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+  </div>
+</div>

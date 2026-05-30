@@ -1,0 +1,141 @@
+<div class="min-h-screen bg-gray-50">
+
+  <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center gap-3">
+    <a routerLink="/dashboard" class="text-gray-400 hover:text-gray-600 transition-colors">
+      <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+      </svg>
+    </a>
+    <span class="font-semibold text-gray-800">Nova turma</span>
+  </header>
+
+  <div class="max-w-lg mx-auto px-4 py-10">
+
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-gray-900">Nova turma</h1>
+      <p class="text-sm text-gray-500 mt-1">Preencha os dados para cadastrar uma nova turma.</p>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="flex flex-col gap-5">
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Escola</label>
+          <select
+            formControlName="escola_id"
+            (change)="onEscolaChange(escolaId.value ?? '')"
+            class="w-full px-4 py-2.5 border-[1.5px] rounded-lg text-sm text-gray-900 outline-none transition-all bg-slate-50"
+            [ngClass]="escolaId.invalid && escolaId.touched
+              ? 'border-red-400 bg-red-50'
+              : 'border-slate-200 focus:border-blue-600 focus:bg-white focus:ring-3 focus:ring-blue-600/10'"
+          >
+            <option value="" disabled>Selecione uma escola</option>
+            @for (escola of escolas(); track escola.id) {
+              <option [value]="escola.id">{{ escola.nome }}</option>
+            }
+          </select>
+          @if (loadingEscolas()) {
+            <p class="text-xs text-gray-400 mt-1">Carregando escolas...</p>
+          }
+          @if (escolaId.invalid && escolaId.touched) {
+            <span class="block text-xs text-red-500 mt-1">Selecione uma escola.</span>
+          }
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Nome da turma</label>
+          <input
+            type="text"
+            formControlName="nome"
+            placeholder="Ex: Turma A - Manhã"
+            class="w-full px-4 py-2.5 border-[1.5px] rounded-lg text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400"
+            [ngClass]="nome.invalid && nome.touched
+              ? 'border-red-400 bg-red-50'
+              : 'border-slate-200 bg-slate-50 focus:border-blue-600 focus:bg-white focus:ring-3 focus:ring-blue-600/10'"
+          />
+          @if (nome.invalid && nome.touched) {
+            <span class="block text-xs text-red-500 mt-1">Nome é obrigatório.</span>
+          }
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1.5">Horário de envio</label>
+          <input
+            type="time"
+            formControlName="horarioEnvio"
+            class="w-full px-4 py-2.5 border-[1.5px] rounded-lg text-sm text-gray-900 outline-none transition-all"
+            [ngClass]="horarioEnvio.invalid && horarioEnvio.touched
+              ? 'border-red-400 bg-red-50'
+              : 'border-slate-200 bg-slate-50 focus:border-blue-600 focus:bg-white focus:ring-3 focus:ring-blue-600/10'"
+          />
+          @if (horarioEnvio.invalid && horarioEnvio.touched) {
+            <span class="block text-xs text-red-500 mt-1">Horário é obrigatório.</span>
+          }
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">
+            Professoras
+            @if (selectedProfessoraIds().size > 0) {
+              <span class="ml-1.5 text-xs font-medium text-blue-600">{{ selectedProfessoraIds().size }} selecionada(s)</span>
+            }
+          </label>
+
+          @if (!escolaId.value) {
+            <p class="text-xs text-gray-400 py-2">Selecione uma escola primeiro.</p>
+          } @else if (loadingProfessoras()) {
+            <div class="flex gap-2 items-center text-xs text-gray-400 py-2">
+              <span class="w-3 h-3 border-2 border-gray-300 border-t-gray-500 rounded-full animate-spin"></span>
+              Carregando professoras...
+            </div>
+          } @else if (professoras().length === 0) {
+            <p class="text-xs text-gray-400 py-2">Nenhuma professora encontrada para essa escola.</p>
+          } @else {
+            <div class="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-48 overflow-y-auto">
+              @for (p of professoras(); track p.id) {
+                <label class="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors">
+                  <input
+                    type="checkbox"
+                    [checked]="isProfessoraSelected(p.id)"
+                    (change)="toggleProfessora(p.id)"
+                    class="w-4 h-4 rounded border-gray-300 text-blue-600 cursor-pointer"
+                  />
+                  <span class="text-sm text-gray-800">{{ p.nome }}</span>
+                </label>
+              }
+            </div>
+          }
+        </div>
+
+        @if (errorMessage()) {
+          <div class="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <div class="flex gap-3 pt-1">
+          <button
+            type="button"
+            routerLink="/dashboard"
+            class="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            [disabled]="loading()"
+            class="flex-1 py-2.5 bg-gradient-to-r from-[#2563a8] to-[#1a3a5c] text-white text-sm font-semibold rounded-lg flex items-center justify-center gap-2 transition-all hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+          >
+            @if (loading()) {
+              <span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+              Salvando...
+            } @else {
+              Cadastrar turma
+            }
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
