@@ -1,10 +1,11 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgClass } from '@angular/common';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { TurmasService } from '../../../core/services/turmas.service';
 import { EscolasService, Escola } from '../../../core/services/escolas.service';
 import { ProfessorasService, Professora } from '../../../core/services/professoras.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-nova-turma',
@@ -18,6 +19,9 @@ export class NovaTurma implements OnInit {
   private professorasService = inject(ProfessorasService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private auth = inject(AuthService);
+
+  escolaFixa = computed(() => ['diretora', 'professora'].includes(this.auth.role() ?? ''));
 
   form = this.fb.group({
     escola_id: ['', Validators.required],
@@ -54,6 +58,11 @@ export class NovaTurma implements OnInit {
       next: (data) => {
         this.escolas.set(data);
         this.loadingEscolas.set(false);
+        if (this.escolaFixa() && data.length > 0) {
+          this.form.get('escola_id')!.setValue(data[0].id);
+          this.form.get('escola_id')!.disable();
+          this.onEscolaChange(data[0].id);
+        }
       },
       error: () => this.loadingEscolas.set(false),
     });
@@ -103,7 +112,7 @@ export class NovaTurma implements OnInit {
       horarioEnvio: horarioEnvio!,
       professora_ids: Array.from(this.selectedProfessoraIds()),
     }).subscribe({
-      next: () => this.router.navigate(['/escolas', escola_id], { replaceUrl: true }),
+      next: () => this.router.navigate(['/dashboard'], { replaceUrl: true }),
       error: () => {
         this.loading.set(false);
         this.errorMessage.set('Erro ao criar turma. Tente novamente.');

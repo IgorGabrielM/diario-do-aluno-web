@@ -1,10 +1,11 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgClass } from '@angular/common';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { AlunosService } from '../../../core/services/alunos.service';
 import { EscolasService, Escola } from '../../../core/services/escolas.service';
 import { TurmasService, Turma } from '../../../core/services/turmas.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-novo-aluno',
@@ -18,6 +19,9 @@ export class NovoAluno implements OnInit {
   private turmasService = inject(TurmasService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private auth = inject(AuthService);
+
+  escolaFixa = computed(() => ['diretora', 'professora'].includes(this.auth.role() ?? ''));
 
   form = this.fb.group({
     escola_id: ['', Validators.required],
@@ -56,7 +60,15 @@ export class NovoAluno implements OnInit {
   loadEscolas() {
     this.loadingEscolas.set(true);
     this.escolasService.list().subscribe({
-      next: (data) => { this.escolas.set(data); this.loadingEscolas.set(false); },
+      next: (data) => {
+        this.escolas.set(data);
+        this.loadingEscolas.set(false);
+        if (this.escolaFixa() && data.length > 0) {
+          this.form.get('escola_id')!.setValue(data[0].id);
+          this.form.get('escola_id')!.disable();
+          this.loadTurmas(data[0].id);
+        }
+      },
       error: () => this.loadingEscolas.set(false),
     });
   }
@@ -111,7 +123,7 @@ export class NovoAluno implements OnInit {
       telefone_responsavel3: clean(v.telefone_responsavel3) || undefined,
       telefone_responsavel4: clean(v.telefone_responsavel4) || undefined,
     }).subscribe({
-      next: () => this.router.navigate(['/escolas', v.escola_id], { replaceUrl: true }),
+      next: () => this.router.navigate(['/dashboard'], { replaceUrl: true }),
       error: () => {
         this.loading.set(false);
         this.errorMessage.set('Erro ao cadastrar aluno. Tente novamente.');

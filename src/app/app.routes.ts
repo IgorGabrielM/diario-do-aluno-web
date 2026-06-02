@@ -26,37 +26,37 @@ export const routes: Routes = [
   },
   {
     path: 'turmas/nova',
-    canActivate: [roleGuard(['admin', 'coordenadora'])],
+    canActivate: [roleGuard(['admin', 'diretora'])],
     loadComponent: () =>
       import('./features/turmas/nova-turma/nova-turma').then((m) => m.NovaTurma),
   },
   {
-    path: 'coordenadoras/nova',
-    canActivate: [roleGuard(['admin'])],
+    path: 'turmas/:id',
+    canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/coordenadoras/nova-coordenadora/nova-coordenadora').then((m) => m.NovaCoordenadora),
+      import('./features/turmas/turma-detalhe/turma-detalhe').then((m) => m.TurmaDetalhe),
   },
   {
     path: 'professoras/nova',
-    canActivate: [roleGuard(['admin', 'coordenadora'])],
+    canActivate: [roleGuard(['admin', 'diretora'])],
     loadComponent: () =>
       import('./features/professoras/nova-professora/nova-professora').then((m) => m.NovaProfessora),
   },
   {
     path: 'alunos/novo',
-    canActivate: [roleGuard(['admin', 'coordenadora', 'professora'])],
+    canActivate: [roleGuard(['admin', 'diretora', 'professora'])],
     loadComponent: () =>
       import('./features/alunos/novo-aluno/novo-aluno').then((m) => m.NovoAluno),
   },
   {
     path: 'diario-modelos/novo',
-    canActivate: [roleGuard(['admin', 'coordenadora', 'professora'])],
+    canActivate: [roleGuard(['admin', 'diretora', 'professora'])],
     loadComponent: () =>
       import('./features/diario-modelos/novo-modelo/novo-modelo').then((m) => m.NovoModelo),
   },
   {
     path: 'diarios/novo',
-    canActivate: [roleGuard(['admin', 'coordenadora', 'professora'])],
+    canActivate: [roleGuard(['admin', 'diretora', 'professora'])],
     loadComponent: () =>
       import('./features/diarios/novo-diario/novo-diario').then((m) => m.NovoDiario),
   },

@@ -4,7 +4,7 @@ import { ApiService } from './api.service';
 export interface DiarioModeloItem {
   id: string;
   titulo: string;
-  tipo: string;
+  tipo: 'texto' | 'verdadeiro_falso' | 'escala' | 'imagem';
   ordem: number;
   obrigatorio: boolean;
 }

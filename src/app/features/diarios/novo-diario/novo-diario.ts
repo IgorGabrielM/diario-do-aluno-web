@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { FormBuilder, FormArray, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgClass } from '@angular/common';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
@@ -7,6 +7,7 @@ import { DiarioModelosService, DiarioModelo, DiarioModeloItem } from '../../../c
 import { EscolasService, Escola } from '../../../core/services/escolas.service';
 import { TurmasService, Turma } from '../../../core/services/turmas.service';
 import { AlunosService, Aluno } from '../../../core/services/alunos.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-novo-diario',
@@ -22,6 +23,9 @@ export class NovoDiario implements OnInit {
   private alunosService = inject(AlunosService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private auth = inject(AuthService);
+
+  escolaFixa = computed(() => ['diretora', 'professora'].includes(this.auth.role() ?? ''));
 
   form = this.fb.group({
     escola_id: ['', Validators.required],
@@ -55,14 +59,40 @@ export class NovoDiario implements OnInit {
   getRespostaGroup(i: number) { return this.respostas.at(i) as FormGroup; }
 
   ngOnInit() {
-    this.loadEscolas();
+    const turmaIdParam = this.route.snapshot.queryParamMap.get('turma_id');
+    this.loadEscolas(turmaIdParam ?? undefined);
   }
 
-  loadEscolas() {
+  loadEscolas(preselectTurmaId?: string) {
     this.loadingEscolas.set(true);
     this.escolasService.list().subscribe({
-      next: (d) => { this.escolas.set(d); this.loadingEscolas.set(false); },
+      next: (d) => {
+        this.escolas.set(d);
+        this.loadingEscolas.set(false);
+        if (this.escolaFixa() && d.length > 0) {
+          const escolaId = d[0].id;
+          this.form.get('escola_id')!.setValue(escolaId);
+          this.form.get('escola_id')!.disable();
+          this.loadTurmas(escolaId, preselectTurmaId);
+        }
+      },
       error: () => this.loadingEscolas.set(false),
+    });
+  }
+
+  private loadTurmas(escolaId: string, preselectTurmaId?: string) {
+    this.loadingTurmas.set(true);
+    this.turmasService.listByEscola(escolaId).subscribe({
+      next: (d) => {
+        this.turmas.set(d);
+        this.loadingTurmas.set(false);
+        if (preselectTurmaId) {
+          this.form.get('turma_id')!.setValue(preselectTurmaId);
+          if (this.escolaFixa()) this.form.get('turma_id')!.disable();
+          this.onTurmaChange(preselectTurmaId);
+        }
+      },
+      error: () => this.loadingTurmas.set(false),
     });
   }
 

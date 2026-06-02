@@ -1,15 +1,16 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { FormBuilder, FormArray, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgClass } from '@angular/common';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { DiarioModelosService } from '../../../core/services/diario-modelos.service';
 import { EscolasService, Escola } from '../../../core/services/escolas.service';
 import { TurmasService, Turma } from '../../../core/services/turmas.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 export const TIPOS_ITEM = [
   { value: 'texto', label: 'Texto livre' },
-  { value: 'numero', label: 'Número' },
-  { value: 'booleano', label: 'Sim / Não' },
+  { value: 'verdadeiro_falso', label: 'Sim / Não' },
+  { value: 'escala', label: 'Escala' },
   { value: 'imagem', label: 'Imagem (URL)' },
 ];
 
@@ -25,6 +26,9 @@ export class NovoModelo implements OnInit {
   private turmasService = inject(TurmasService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private auth = inject(AuthService);
+
+  escolaFixa = computed(() => ['diretora', 'professora'].includes(this.auth.role() ?? ''));
 
   readonly tiposItem = TIPOS_ITEM;
 
@@ -50,19 +54,29 @@ export class NovoModelo implements OnInit {
   getItemGroup(i: number) { return this.itens.at(i) as FormGroup; }
 
   ngOnInit() {
-    this.loadEscolas();
-    const escolaIdParam = this.route.snapshot.queryParamMap.get('escola_id');
     const turmaIdParam = this.route.snapshot.queryParamMap.get('turma_id');
-    if (escolaIdParam) {
-      this.form.get('escola_id')!.setValue(escolaIdParam);
-      this.loadTurmas(escolaIdParam, turmaIdParam ?? undefined);
-    }
+    this.loadEscolas(turmaIdParam ?? undefined);
   }
 
-  loadEscolas() {
+  loadEscolas(preselectTurmaId?: string) {
     this.loadingEscolas.set(true);
     this.escolasService.list().subscribe({
-      next: (d) => { this.escolas.set(d); this.loadingEscolas.set(false); },
+      next: (d) => {
+        this.escolas.set(d);
+        this.loadingEscolas.set(false);
+        if (this.escolaFixa() && d.length > 0) {
+          const escolaId = d[0].id;
+          this.form.get('escola_id')!.setValue(escolaId);
+          this.form.get('escola_id')!.disable();
+          this.loadTurmas(escolaId, preselectTurmaId);
+        } else {
+          const escolaIdParam = this.route.snapshot.queryParamMap.get('escola_id');
+          if (escolaIdParam) {
+            this.form.get('escola_id')!.setValue(escolaIdParam);
+            this.loadTurmas(escolaIdParam, preselectTurmaId);
+          }
+        }
+      },
       error: () => this.loadingEscolas.set(false),
     });
   }
@@ -78,8 +92,11 @@ export class NovoModelo implements OnInit {
     this.turmasService.listByEscola(escolaId).subscribe({
       next: (d) => {
         this.turmas.set(d);
-        if (preselectId) this.form.get('turma_id')!.setValue(preselectId);
         this.loadingTurmas.set(false);
+        if (preselectId) {
+          this.form.get('turma_id')!.setValue(preselectId);
+          if (this.escolaFixa()) this.form.get('turma_id')!.disable();
+        }
       },
       error: () => this.loadingTurmas.set(false),
     });

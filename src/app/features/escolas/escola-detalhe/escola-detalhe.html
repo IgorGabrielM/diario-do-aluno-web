@@ -61,18 +61,7 @@
           Nova professora
         </a>
       }
-      @if (activeTab() === 'coordenadoras' && isAdmin()) {
-        <a
-          [routerLink]="['/coordenadoras/nova']"
-          [queryParams]="{ escola_id: escolaId }"
-          class="ml-4 flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-[#2563a8] to-[#1a3a5c] text-white text-xs font-semibold rounded-lg hover:opacity-90 transition-opacity shrink-0"
-        >
-          <svg class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
-          </svg>
-          Nova coordenadora
-        </a>
-      }
+
     </div>
 
     @if (loading()) {

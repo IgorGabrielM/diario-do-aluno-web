@@ -21,11 +21,19 @@ export interface CreateAlunoDto {
 export class AlunosService {
   private api = inject(ApiService);
 
+  listByEscola(escolaId: string) {
+    return this.api.get<Aluno[]>(`/alunos?escola_id=${escolaId}`);
+  }
+
   listByTurma(turmaId: string) {
     return this.api.get<Aluno[]>(`/alunos?turma_id=${turmaId}`);
   }
 
   create(dto: CreateAlunoDto) {
     return this.api.post<Aluno>('/alunos', dto);
+  }
+
+  delete(id: string) {
+    return this.api.delete<void>(`/alunos/${id}`);
   }
 }

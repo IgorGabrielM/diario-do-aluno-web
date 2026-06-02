@@ -23,6 +23,10 @@ export class ProfessorasService {
     return this.api.get<Professora[]>(`/professoras?escola_id=${escolaId}`);
   }
 
+  listByTurma(turmaId: string) {
+    return this.api.get<Professora[]>(`/professoras?turma_id=${turmaId}`);
+  }
+
   create(dto: CreateProfessoraDto) {
     return this.api.post<Professora>('/professoras', dto);
   }
