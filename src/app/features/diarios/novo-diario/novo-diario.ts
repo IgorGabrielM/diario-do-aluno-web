@@ -74,6 +74,14 @@ export class NovoDiario implements OnInit {
           this.form.get('escola_id')!.setValue(escolaId);
           this.form.get('escola_id')!.disable();
           this.loadTurmas(escolaId, preselectTurmaId);
+          this.loadModelosByEscola(escolaId);
+        } else {
+          const escolaIdParam = this.route.snapshot.queryParamMap.get('escola_id');
+          if (escolaIdParam) {
+            this.form.get('escola_id')!.setValue(escolaIdParam);
+            this.loadTurmas(escolaIdParam, preselectTurmaId);
+            this.loadModelosByEscola(escolaIdParam);
+          }
         }
       },
       error: () => this.loadingEscolas.set(false),
@@ -96,6 +104,14 @@ export class NovoDiario implements OnInit {
     });
   }
 
+  private loadModelosByEscola(escolaId: string) {
+    this.loadingModelos.set(true);
+    this.modelosService.listByEscola(escolaId).subscribe({
+      next: (d) => { this.modelos.set(d); this.loadingModelos.set(false); },
+      error: () => this.loadingModelos.set(false),
+    });
+  }
+
   onEscolaChange(escolaId: string) {
     this.turmas.set([]); this.alunos.set([]); this.modelos.set([]); this.modeloItems.set([]);
     this.form.patchValue({ turma_id: '', aluno_id: '', modelo_id: '' });
@@ -107,24 +123,19 @@ export class NovoDiario implements OnInit {
       next: (d) => { this.turmas.set(d); this.loadingTurmas.set(false); },
       error: () => this.loadingTurmas.set(false),
     });
+
+    this.loadModelosByEscola(escolaId);
   }
 
   onTurmaChange(turmaId: string) {
-    this.alunos.set([]); this.modelos.set([]); this.modeloItems.set([]);
-    this.form.patchValue({ aluno_id: '', modelo_id: '' });
-    this.respostas.clear();
+    this.alunos.set([]);
+    this.form.patchValue({ aluno_id: '' });
     if (!turmaId) return;
 
     this.loadingAlunos.set(true);
     this.alunosService.listByTurma(turmaId).subscribe({
       next: (d) => { this.alunos.set(d); this.loadingAlunos.set(false); },
       error: () => this.loadingAlunos.set(false),
-    });
-
-    this.loadingModelos.set(true);
-    this.modelosService.listByTurma(turmaId).subscribe({
-      next: (d) => { this.modelos.set(d); this.loadingModelos.set(false); },
-      error: () => this.loadingModelos.set(false),
     });
   }
 
@@ -136,7 +147,7 @@ export class NovoDiario implements OnInit {
     this.loadingItems.set(true);
     this.modelosService.getById(modeloId).subscribe({
       next: (modelo) => {
-        const items = modelo.itens ?? [];
+        const items = modelo.diario_modelo_itens ?? [];
         this.modeloItems.set(items);
         items.forEach((item) => {
           this.respostas.push(this.fb.group({
@@ -151,11 +162,37 @@ export class NovoDiario implements OnInit {
     });
   }
 
+  voltar() {
+    const turmaIdParam = this.route.snapshot.queryParamMap.get('turma_id');
+    const escolaIdParam = this.route.snapshot.queryParamMap.get('escola_id');
+    if (turmaIdParam) {
+      const qp = escolaIdParam ? { escola_id: escolaIdParam } : {};
+      this.router.navigate(['/turmas', turmaIdParam], { queryParams: qp });
+    } else if (escolaIdParam) {
+      this.router.navigate(['/escolas', escolaIdParam]);
+    } else {
+      this.router.navigate(['/dashboard']);
+    }
+  }
+
+  onFileChange(event: Event, index: number, field: 'valor' | 'imagem_url') {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.getRespostaGroup(index).get(field)!.setValue(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  }
+
   onSubmit() {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
 
     this.loading.set(true);
     this.errorMessage.set('');
+
+    const turmaIdParam = this.route.snapshot.queryParamMap.get('turma_id');
+    const escolaIdParam = this.route.snapshot.queryParamMap.get('escola_id');
 
     const v = this.form.getRawValue();
     this.service.create({
@@ -168,7 +205,16 @@ export class NovoDiario implements OnInit {
         ...(r.imagem_url ? { imagem_url: r.imagem_url } : {}),
       })),
     }).subscribe({
-      next: () => this.router.navigate(['/dashboard'], { replaceUrl: true }),
+      next: () => {
+        if (turmaIdParam) {
+          const qp = escolaIdParam ? { escola_id: escolaIdParam } : {};
+          this.router.navigate(['/turmas', turmaIdParam], { queryParams: qp, replaceUrl: true });
+        } else if (escolaIdParam) {
+          this.router.navigate(['/escolas', escolaIdParam], { replaceUrl: true });
+        } else {
+          this.router.navigate(['/dashboard'], { replaceUrl: true });
+        }
+      },
       error: () => {
         this.loading.set(false);
         this.errorMessage.set('Erro ao salvar diário. Tente novamente.');

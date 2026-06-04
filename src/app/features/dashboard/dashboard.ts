@@ -60,10 +60,29 @@ export class Dashboard implements OnInit {
     return role ? (ROLE_LABELS[role] ?? role) : '';
   }
 
+  turmasProfessora = signal<Turma[]>([]);
+  loadingTurmasProfessora = signal(false);
+
   ngOnInit() {
     if (this.isAdmin() || this.showEscolaNoHeader()) {
       this.loadEscolas();
     }
+    if (this.isProfessora()) {
+      this.loadTurmasProfessora();
+    }
+  }
+
+  private loadTurmasProfessora() {
+    const userId = this.auth.user()?.id;
+    if (!userId) return;
+    this.loadingTurmasProfessora.set(true);
+    this.turmasService.listByProfessora(userId).subscribe({
+      next: (data) => {
+        this.turmasProfessora.set(data);
+        this.loadingTurmasProfessora.set(false);
+      },
+      error: () => this.loadingTurmasProfessora.set(false),
+    });
   }
 
   loadEscolas() {

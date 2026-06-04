@@ -5,12 +5,14 @@ import { AuthService } from '../../../core/services/auth.service';
 import { EscolasService, Escola } from '../../../core/services/escolas.service';
 import { TurmasService, Turma } from '../../../core/services/turmas.service';
 import { ProfessorasService, Professora } from '../../../core/services/professoras.service';
+import { AlunosService, Aluno } from '../../../core/services/alunos.service';
 
-type Tab = 'turmas' | 'professoras';
+type Tab = 'turmas' | 'professoras' | 'alunos';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'turmas', label: 'Turmas' },
   { id: 'professoras', label: 'Professoras' },
+  { id: 'alunos', label: 'Alunos' },
 ];
 
 @Component({
@@ -23,10 +25,10 @@ export class EscolaDetalhe implements OnInit {
   auth = inject(AuthService);
   private escolasService = inject(EscolasService);
 
-  canManageTurmas = computed(() => ['admin', 'diretora'].includes(this.auth.role() ?? ''));
-  isAdmin = computed(() => this.auth.role() === 'admin');
+  canManage = computed(() => ['admin', 'diretora'].includes(this.auth.role() ?? ''));
   private turmasService = inject(TurmasService);
   private professorasService = inject(ProfessorasService);
+  private alunosService = inject(AlunosService);
 
   readonly tabs = TABS;
   escolaId = '';
@@ -36,6 +38,7 @@ export class EscolaDetalhe implements OnInit {
 
   turmas = signal<Turma[]>([]);
   professoras = signal<Professora[]>([]);
+  alunos = signal<Aluno[]>([]);
 
   loading = signal(false);
   error = signal('');
@@ -66,14 +69,16 @@ export class EscolaDetalhe implements OnInit {
     this.loading.set(true);
     this.error.set('');
 
-    const request$: Observable<Turma[] | Professora[]> = tab === 'turmas'
-      ? this.turmasService.listByEscola(this.escolaId)
-      : this.professorasService.listByEscola(this.escolaId);
+    let request$: Observable<Turma[] | Professora[] | Aluno[]>;
+    if (tab === 'turmas') request$ = this.turmasService.listByEscola(this.escolaId);
+    else if (tab === 'professoras') request$ = this.professorasService.listByEscola(this.escolaId);
+    else request$ = this.alunosService.listByEscola(this.escolaId);
 
     request$.subscribe({
-      next: (data: Turma[] | Professora[]) => {
+      next: (data) => {
         if (tab === 'turmas') this.turmas.set(data as Turma[]);
-        else this.professoras.set(data as Professora[]);
+        else if (tab === 'professoras') this.professoras.set(data as Professora[]);
+        else this.alunos.set(data as Aluno[]);
         this.loading.set(false);
       },
       error: () => {
@@ -90,6 +95,7 @@ export class EscolaDetalhe implements OnInit {
 
   activeItems(): { id: string; nome: string }[] {
     if (this.activeTab() === 'turmas') return this.turmas();
-    return this.professoras();
+    if (this.activeTab() === 'professoras') return this.professoras();
+    return this.alunos();
   }
 }

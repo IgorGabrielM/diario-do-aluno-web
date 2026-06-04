@@ -114,6 +114,9 @@ export class NovoAluno implements OnInit {
     const v = this.form.getRawValue();
     const clean = (t: string | null) => t ? t.replace(/\D/g, '') : undefined;
 
+    const turmaIdParam = this.route.snapshot.queryParamMap.get('turma_id');
+    const escolaIdParam = this.route.snapshot.queryParamMap.get('escola_id');
+
     this.service.create({
       escola_id: v.escola_id!,
       nome: v.nome!,
@@ -123,7 +126,16 @@ export class NovoAluno implements OnInit {
       telefone_responsavel3: clean(v.telefone_responsavel3) || undefined,
       telefone_responsavel4: clean(v.telefone_responsavel4) || undefined,
     }).subscribe({
-      next: () => this.router.navigate(['/dashboard'], { replaceUrl: true }),
+      next: () => {
+        if (turmaIdParam) {
+          const qp = escolaIdParam ? { escola_id: escolaIdParam } : {};
+          this.router.navigate(['/turmas', turmaIdParam], { queryParams: qp, replaceUrl: true });
+        } else if (escolaIdParam) {
+          this.router.navigate(['/escolas', escolaIdParam], { replaceUrl: true });
+        } else {
+          this.router.navigate(['/dashboard'], { replaceUrl: true });
+        }
+      },
       error: () => {
         this.loading.set(false);
         this.errorMessage.set('Erro ao cadastrar aluno. Tente novamente.');

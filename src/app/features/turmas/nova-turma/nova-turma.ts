@@ -106,13 +106,18 @@ export class NovaTurma implements OnInit {
 
     const { escola_id, nome, horarioEnvio } = this.form.getRawValue();
 
+    const escolaIdParam = this.route.snapshot.queryParamMap.get('escola_id');
+
     this.turmasService.create({
       escola_id: escola_id!,
       nome: nome!,
       horarioEnvio: horarioEnvio!,
       professora_ids: Array.from(this.selectedProfessoraIds()),
     }).subscribe({
-      next: () => this.router.navigate(['/dashboard'], { replaceUrl: true }),
+      next: () => {
+        const destino = escolaIdParam ? ['/escolas', escolaIdParam] : ['/dashboard'];
+        this.router.navigate(destino, { replaceUrl: true });
+      },
       error: () => {
         this.loading.set(false);
         this.errorMessage.set('Erro ao criar turma. Tente novamente.');

@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TurmasService, Turma, TurmaProfessora } from '../../../core/services/turmas.service';
 import { ProfessorasService, Professora } from '../../../core/services/professoras.service';
 import { AlunosService, Aluno } from '../../../core/services/alunos.service';
-import { DiariosService, Diario } from '../../../core/services/diarios.service';
+import { DiarioModelosService, DiarioModelo } from '../../../core/services/diario-modelos.service';
 
 type Tab = 'professoras' | 'alunos' | 'diarios';
 
@@ -23,10 +23,11 @@ export class TurmaDetalhe implements OnInit {
   private turmasService = inject(TurmasService);
   private professorasService = inject(ProfessorasService);
   private alunosService = inject(AlunosService);
-  private diariosService = inject(DiariosService);
+  private modelosService = inject(DiarioModelosService);
 
   readonly tabs = TABS;
   turmaId = '';
+  escolaId = '';
 
   turma = signal<Turma | null>(null);
   activeTab = signal<Tab>('professoras');
@@ -34,11 +35,11 @@ export class TurmaDetalhe implements OnInit {
 
   professorasEscola = signal<Professora[]>([]);
   alunos = signal<Aluno[]>([]);
-  diarios = signal<Diario[]>([]);
+  modelos = signal<DiarioModelo[]>([]);
 
   loadingProfessoras = signal(false);
   loadingAlunos = signal(false);
-  loadingDiarios = signal(false);
+  loadingModelos = signal(false);
   error = signal('');
   actionLoading = signal<string | null>(null);
 
@@ -56,6 +57,7 @@ export class TurmaDetalhe implements OnInit {
   ngOnInit() {
     this.turmaId = this.route.snapshot.paramMap.get('id')!;
     const escolaIdParam = this.route.snapshot.queryParamMap.get('escola_id');
+    this.escolaId = escolaIdParam ?? '';
 
     if (escolaIdParam) {
       this.loadProfessorasEscola(escolaIdParam);
@@ -87,7 +89,7 @@ export class TurmaDetalhe implements OnInit {
     this.activeTab.set(tab);
     this.gerenciando.set(false);
     if (tab === 'alunos' && this.alunos().length === 0) this.loadAlunos();
-    if (tab === 'diarios' && this.diarios().length === 0) this.loadDiarios();
+    if (tab === 'diarios' && this.modelos().length === 0) this.loadModelos();
   }
 
   loadAlunos() {
@@ -99,12 +101,13 @@ export class TurmaDetalhe implements OnInit {
     });
   }
 
-  loadDiarios() {
-    this.loadingDiarios.set(true);
-    this.error.set('');
-    this.diariosService.listByTurma(this.turmaId).subscribe({
-      next: (data) => { this.diarios.set(data); this.loadingDiarios.set(false); },
-      error: () => { this.error.set('Erro ao carregar diários.'); this.loadingDiarios.set(false); },
+  loadModelos() {
+    const escolaId = this.escolaId || this.turma()?.escola_id || '';
+    if (!escolaId) return;
+    this.loadingModelos.set(true);
+    this.modelosService.listByEscola(escolaId).subscribe({
+      next: (data) => { this.modelos.set(data); this.loadingModelos.set(false); },
+      error: () => this.loadingModelos.set(false),
     });
   }
 
@@ -152,11 +155,7 @@ export class TurmaDetalhe implements OnInit {
     const tab = this.activeTab();
     if (tab === 'professoras') return this.loadingProfessoras();
     if (tab === 'alunos') return this.loadingAlunos();
-    return this.loadingDiarios();
+    return this.loadingModelos();
   }
 
-  activeItems(): { id: string; nome: string }[] {
-    if (this.activeTab() === 'professoras') return this.professoras();
-    return this.alunos();
-  }
 }

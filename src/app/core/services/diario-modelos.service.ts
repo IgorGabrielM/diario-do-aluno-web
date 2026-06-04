@@ -12,24 +12,30 @@ export interface DiarioModeloItem {
 export interface DiarioModelo {
   id: string;
   nome: string;
-  turma_id: string;
+  escola_id: string;
   ativo: boolean;
-  itens?: DiarioModeloItem[];
+  diario_modelo_itens?: DiarioModeloItem[];
 }
 
 export interface CreateDiarioModeloDto {
-  turma_id: string;
+  escola_id: string;
   nome: string;
   ativo: boolean;
   itens: { titulo: string; tipo: string; ordem: number; obrigatorio: boolean }[];
+}
+
+export interface UpdateDiarioModeloDto {
+  nome?: string;
+  ativo?: boolean;
+  itens?: { titulo: string; tipo: string; ordem: number; obrigatorio: boolean }[];
 }
 
 @Injectable({ providedIn: 'root' })
 export class DiarioModelosService {
   private api = inject(ApiService);
 
-  listByTurma(turmaId: string) {
-    return this.api.get<DiarioModelo[]>(`/diario-modelos?turma_id=${turmaId}`);
+  listByEscola(escolaId: string) {
+    return this.api.get<DiarioModelo[]>(`/diario-modelos?escola_id=${escolaId}`);
   }
 
   getById(id: string) {
@@ -38,6 +44,14 @@ export class DiarioModelosService {
 
   create(dto: CreateDiarioModeloDto) {
     return this.api.post<DiarioModelo>('/diario-modelos', dto);
+  }
+
+  update(id: string, dto: UpdateDiarioModeloDto) {
+    return this.api.patch<DiarioModelo>(`/diario-modelos/${id}`, dto);
+  }
+
+  delete(id: string) {
+    return this.api.delete<void>(`/diario-modelos/${id}`);
   }
 
   addItem(modeloId: string, item: { titulo: string; tipo: string; ordem: number; obrigatorio: boolean }) {

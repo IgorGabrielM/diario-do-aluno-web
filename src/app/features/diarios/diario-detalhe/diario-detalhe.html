@@ -1,0 +1,130 @@
+<div class="min-h-screen bg-gray-50">
+
+  <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center gap-3">
+    <button (click)="voltar()" class="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer">
+      <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+      </svg>
+    </button>
+    <h1 class="text-base font-bold text-gray-900 leading-none">
+      @if (diario()) { Diário — {{ formatarData(diario()!.data) }} } @else { Diário }
+    </h1>
+  </header>
+
+  <div class="max-w-2xl mx-auto px-4 py-10">
+
+    @if (loading()) {
+      <div class="space-y-4">
+        @for (_ of [1, 2, 3]; track $index) {
+          <div class="bg-white rounded-2xl border border-gray-100 p-8 animate-pulse">
+            <div class="h-3 bg-gray-200 rounded w-24 mb-4"></div>
+            <div class="h-10 bg-gray-100 rounded"></div>
+          </div>
+        }
+      </div>
+
+    } @else if (diario()) {
+
+      <!-- Cabeçalho -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 px-6 py-5 mb-6 flex items-center justify-between">
+        <div>
+          <p class="text-2xl font-bold text-gray-900">{{ formatarData(diario()!.data) }}</p>
+          @if (diario()!.aluno?.nome) {
+            <p class="text-sm text-gray-500 mt-0.5">{{ diario()!.aluno!.nome }}</p>
+          }
+        </div>
+        @if (diario()!.modelo?.nome) {
+          <span class="text-xs font-semibold px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full">
+            {{ diario()!.modelo!.nome }}
+          </span>
+        }
+      </div>
+
+      <!-- Respostas -->
+      @if (respostas().length === 0) {
+        <div class="bg-white rounded-2xl border border-dashed border-gray-200 py-12 flex items-center justify-center">
+          <p class="text-sm font-medium text-gray-400">Nenhuma resposta registrada.</p>
+        </div>
+      } @else {
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 flex flex-col gap-6">
+
+          @for (r of respostas(); track r.id) {
+            <div>
+
+              <!-- Título + badge de tipo -->
+              <div class="flex items-start justify-between mb-2">
+                <label class="text-sm font-semibold text-gray-800">{{ titulo(r) }}</label>
+                @if (titulo(r)) {
+                  <span class="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full ml-3 shrink-0">{{ tipo(r) }}</span>
+                }
+              </div>
+
+              <!-- Texto -->
+              @if (tipo(r) === 'texto') {
+                <div class="w-full px-4 py-2.5 border-[1.5px] border-slate-200 bg-slate-50 rounded-lg text-sm text-gray-900 whitespace-pre-wrap min-h-[4.5rem]">{{ r.valor }}</div>
+              }
+
+              <!-- Sim / Não -->
+              @if (tipo(r) === 'verdadeiro_falso') {
+                <div class="flex gap-3">
+                  @for (opt of [{ v: 'verdadeiro', l: 'Sim' }, { v: 'falso', l: 'Não' }]; track opt.v) {
+                    <div
+                      class="flex items-center gap-2 px-4 py-2.5 border-[1.5px] rounded-lg text-sm font-medium"
+                      [class.border-blue-600]="r.valor === opt.v"
+                      [class.bg-blue-50]="r.valor === opt.v"
+                      [class.text-blue-700]="r.valor === opt.v"
+                      [class.border-slate-200]="r.valor !== opt.v"
+                      [class.text-gray-500]="r.valor !== opt.v"
+                    >{{ opt.l }}</div>
+                  }
+                </div>
+              }
+
+              <!-- Escala -->
+              @if (tipo(r) === 'escala') {
+                <div class="flex gap-2">
+                  @for (n of escalaNumeros; track n) {
+                    <div
+                      class="flex-1 flex items-center justify-center py-2.5 border-[1.5px] rounded-lg text-sm font-semibold"
+                      [class.border-blue-600]="r.valor === n.toString()"
+                      [class.bg-blue-50]="r.valor === n.toString()"
+                      [class.text-blue-700]="r.valor === n.toString()"
+                      [class.border-slate-200]="r.valor !== n.toString()"
+                      [class.text-gray-500]="r.valor !== n.toString()"
+                    >{{ n }}</div>
+                  }
+                </div>
+              }
+
+              <!-- Imagem -->
+              @if (tipo(r) === 'imagem') {
+                @if (r.imagem_url || r.valor) {
+                  <img
+                    [src]="r.imagem_url || r.valor"
+                    class="w-full max-h-64 object-contain rounded-xl border border-slate-200"
+                    alt="Imagem do diário"
+                  />
+                } @else {
+                  <div class="flex flex-col items-center justify-center w-full py-10 border-[1.5px] border-dashed border-slate-200 bg-slate-50 rounded-xl">
+                    <svg class="w-8 h-8 text-gray-300 mb-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+                    </svg>
+                    <span class="text-sm font-medium text-gray-400">Sem imagem registrada</span>
+                  </div>
+                }
+              }
+
+            </div>
+          }
+
+        </div>
+      }
+
+    } @else {
+      <div class="bg-white rounded-2xl border border-dashed border-gray-200 py-16 flex items-center justify-center">
+        <p class="text-sm font-medium text-gray-400">Diário não encontrado.</p>
+      </div>
+    }
+
+  </div>
+</div>

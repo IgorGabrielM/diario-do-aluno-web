@@ -49,15 +49,33 @@ export const routes: Routes = [
       import('./features/alunos/novo-aluno/novo-aluno').then((m) => m.NovoAluno),
   },
   {
-    path: 'diario-modelos/novo',
-    canActivate: [roleGuard(['admin', 'diretora', 'professora'])],
+    path: 'alunos/:id',
+    canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/diario-modelos/novo-modelo/novo-modelo').then((m) => m.NovoModelo),
+      import('./features/alunos/aluno-detalhe/aluno-detalhe').then((m) => m.AlunoDetalhe),
   },
   {
     path: 'diarios/novo',
     canActivate: [roleGuard(['admin', 'diretora', 'professora'])],
     loadComponent: () =>
       import('./features/diarios/novo-diario/novo-diario').then((m) => m.NovoDiario),
+  },
+  {
+    path: 'diarios/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/diarios/diario-detalhe/diario-detalhe').then((m) => m.DiarioDetalhe),
+  },
+  {
+    path: 'diario-modelos/novo',
+    canActivate: [roleGuard(['admin', 'diretora', 'professora'])],
+    loadComponent: () =>
+      import('./features/diario-modelos/novo-modelo/novo-modelo').then((m) => m.NovoModelo),
+  },
+  {
+    path: 'diario-modelos/:id',
+    canActivate: [roleGuard(['admin', 'diretora', 'professora'])],
+    loadComponent: () =>
+      import('./features/diario-modelos/editar-modelo/editar-modelo').then((m) => m.EditarModelo),
   },
 ];

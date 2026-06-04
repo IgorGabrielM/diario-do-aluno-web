@@ -33,6 +33,10 @@ export class TurmasService {
     return this.api.get<Turma[]>(`/turmas?escola_id=${escolaId}`);
   }
 
+  listByProfessora(professoraId: string) {
+    return this.api.get<Turma[]>(`/turmas?professora_id=${professoraId}`);
+  }
+
   getById(turmaId: string) {
     return this.api.get<Turma>(`/turmas/${turmaId}`);
   }

@@ -96,6 +96,8 @@ export class NovaProfessora implements OnInit {
 
     const { escola_id, nome, email, cpf, telefone } = this.form.getRawValue();
 
+    const escolaIdParam = this.route.snapshot.queryParamMap.get('escola_id');
+
     this.service.create({
       escola_id: escola_id!,
       nome: nome!,
@@ -103,7 +105,10 @@ export class NovaProfessora implements OnInit {
       cpf: cpf!.replace(/\D/g, ''),
       telefone: telefone!.replace(/\D/g, ''),
     }).subscribe({
-      next: () => this.router.navigate(['/dashboard'], { replaceUrl: true }),
+      next: () => {
+        const destino = escolaIdParam ? ['/escolas', escolaIdParam] : ['/dashboard'];
+        this.router.navigate(destino, { replaceUrl: true });
+      },
       error: () => {
         this.loading.set(false);
         this.errorMessage.set('Erro ao cadastrar professora. Tente novamente.');
